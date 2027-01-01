@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from schemas import PostCreate, PostResponse
 
 
 app= FastAPI()
@@ -50,16 +51,29 @@ def post_page(request: Request,post_id: int):
 
 
 
-@app.get("/api/posts")
+@app.get("/api/posts", response_model= list[PostResponse])
 def get_posts():
     return posts
 
-@app.get("/api/posts/{post_id}")
+@app.get("/api/posts/{post_id}", response_model= PostResponse)
 def get_post(post_id: int):
     for post in posts:
         if post.get("id")== post_id:
             return post
     raise HTTPException(status_code= status.HTTP_404_NOT_FOUND, detail="Post not found")
+
+@app.post("/api/posts",response_model=PostResponse, status_code= status.HTTP_201_CREATED)
+def createPost(post: PostCreate):
+    new_id= max(p["id"] for p in posts)+ 1 if posts else 1
+    new_post= {
+        "id": new_id,
+        "author": post.author,
+        "content": post.content,
+        "date_posted": "Janaury 1 2027"
+   }
+    posts.append(new_post)
+    return new_post
+
 
 
 # konse bhi HTTP error ko sundarta/template se return karega. /api walon ko toh JSON me hee return karega
